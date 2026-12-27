@@ -4,7 +4,7 @@ PortSystem         1.0
 
 name               nethack
 version            3.6.7
-revision           1
+revision           2
 categories         games
 license            Copyleft
 maintainers        {@jflude hotmail.com:justin_flude} \
@@ -29,7 +29,6 @@ checksums          sha256 98cf67df6debf9668a61745aa84c09bcab362e5d33f5b944ec5155
                    size 5577415
 
 depends_lib        port:ncurses
-depends_build-append  port:bison
 worksrcdir         NetHack-${version}
 
 patch.pre_args-replace  -p0 -p1
@@ -54,6 +53,7 @@ post-patch {
 
 configure.dir      ${worksrcpath}/sys/unix
 configure.cmd      ./setup.sh
+configure.cflags-append -std=c99 -Wno-deprecated-non-prototype
 
 platform darwin {
     if {${os.major} >= 18} {
@@ -64,26 +64,44 @@ platform darwin {
 }
 
 use_parallel_build no
-build.args-append  CC=${configure.cc} \
-                   CXX=${configure.cxx} \
-                   CPP=${configure.cpp} \
-                   CFLAGS="-I../include -DCURSES_GRAPHICS -DNOTPARMDECL"
+
+# CAREFUL: overrides make variables in all Makefiles and hints
+build.args-append   CC=${configure.cc}
+# Qt uses C++
+build.args-append   CXX=${configure.cxx}
+# recreate how macports adds CFLAGS to environment
+build.args-append   SYSCFLAGS="[concat \
+    [expr {${configure.pipe} eq "yes" ? "-pipe" : ""}] \
+    ${configure.cflags} -isysroot${configure.sysroot} \
+    ${configure.cppflags} ${configure.cc_archflags} ]"
+build.args-append   LFLAGS="${configure.ldflags} -Wl,-syslibroot,${configure.sysroot} ${configure.ld_archflags}"
+
+# avoid system lex, trips -Wsign-compare for yy_size_t
+depends_build-append port:flex port:bison
+# need to override sys/unix/Makefile.utl
+build.args-append   LEX=${prefix}/bin/flex
+build.args-append   YACC="${prefix}/bin/bison -y"
 
 pre-destroot {
     xinstall -d "${destroot}${prefix}/share/man/man6"
-    if {${subport} ne "nethack"} {
+    if {${subport} eq ${name}} {
+        # Source install (-s), also see pre-install
+        # Historical group from BSD (maybe earlier)
+        # Shared with ports: angband jnethack larn moria rogue
+        addgroup games
+    } else {
         xinstall -d "${destroot}${prefix}/share/nethackdir/save"
     }
 }
 
-destroot.target    all install manpages
+destroot.target    install manpages
 destroot.keepdirs  "${destroot}${prefix}/var/games/nethack/save/"
 
 # We want to avoid overwriting any existing game-state files.  So after
 # destroot we rename the new versions to something safe and after
 # activation only install them if old versions do not already exist.
 if {${subport} eq "nethack"} {
-    set state_files { logfile record sysconf }
+    set state_files { logfile record sysconf xlogfile }
     set state_dir ${prefix}/var/games/nethack
 } else {
     set state_files { logfile record }
@@ -91,9 +109,18 @@ if {${subport} eq "nethack"} {
 }
 
 post-destroot {
-    reinplace "s|${destroot}||" "${destroot}${prefix}/bin/${subport}"
+    if {${subport} ne ${name}} {
+        reinplace "s|${destroot}||" "${destroot}${prefix}/bin/${subport}"
+    }
     foreach f ${state_files} {
         file rename ${destroot}${state_dir}/${f} ${destroot}${state_dir}/${f}.dist
+    }
+}
+
+pre-install {
+    if {${subport} eq ${name}} {
+        # Archive install (-b), also see pre-destroot
+        addgroup games
     }
 }
 

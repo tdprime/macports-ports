@@ -1,5 +1,5 @@
---- NetHack-NetHack-3.6.6_Released.ORIG/sys/unix/hints/macosx10.10	2020-03-08 12:29:31.000000000 -0500
-+++ NetHack-NetHack-3.6.6_Released/sys/unix/hints/macosx10.10	2020-04-25 22:55:10.000000000 -0500
+--- a/sys/unix/hints/macosx10.10.orig	2023-02-15 16:52:57
++++ b/sys/unix/hints/macosx10.10	2026-12-26 11:53:07
 @@ -52,8 +52,8 @@
  #	   administered this may not be what you (or your admin) want.
  #	   Consider a non-shared install (WANT_SHARE_INSTALL=0) instead.
@@ -16,7 +16,7 @@
  
  # XXX -g vs -O should go here, -I../include goes in the makefile
 -CFLAGS+=-g -I../include
-+CFLAGS+=-O2 -I../include
++CFLAGS = $(SYSCFLAGS) -I../include
  # older binaries use NOCLIPPING, but that disables SIGWINCH
  #CFLAGS+=-DNOCLIPPING
  CFLAGS+= -DNOMAIL -DNOTPARMDECL -DHACKDIR=\"$(HACKDIR)\"
@@ -27,14 +27,36 @@
 -PREFIX:=/Library/NetHack
 -SHELLDIR=/usr/local/bin
 -HACKDIR=$(PREFIX)/nethackdir
-+PREFIX:=$(DESTDIR)__PREFIX__
-+SHELLDIR=$(PREFIX)/bin
++PREFIX := __PREFIX__
++SHELLDIR=$(DESTDIR)$(PREFIX)/bin
 +HACKDIR=$(PREFIX)/var/games/nethack
  CHOWN=chown
  CHGRP=chgrp
  # We run sgid so the game has access to both HACKDIR and user preferences.
---- NetHack-NetHack-3.6.6_Released.ORIG/sys/unix/hints/macosx10.14	2020-03-08 12:29:31.000000000 -0500
-+++ NetHack-NetHack-3.6.6_Released/sys/unix/hints/macosx10.14	2020-04-25 22:55:10.000000000 -0500
+@@ -179,8 +179,8 @@
+ # XXX it's nice we don't write over sysconf, but we've already erased it
+ # make sure we have group GAMEUID and group GAMEGRP
+ PREINSTALL= . sys/unix/hints/macosx.sh user2 $(GAMEUID); . sys/unix/hints/macosx.sh group2 $(GAMEGRP); mkdir $(SHELLDIR); chown $(GAMEUID) $(SHELLDIR)
+-POSTINSTALL+= sys/unix/hints/macosx.sh editsysconf sys/unix/sysconf $(HACKDIR)/sysconf; $(CHOWN) $(GAMEUID) $(HACKDIR)/sysconf; $(CHGRP) $(GAMEGRP) $(HACKDIR)/sysconf; chmod $(VARFILEPERM) $(HACKDIR)/sysconf;
+-CFLAGS+=-DSYSCF -DSYSCF_FILE=\"$(HACKDIR)/sysconf\" -DSECURE
++POSTINSTALL+= sys/unix/hints/macosx.sh editsysconf sys/unix/sysconf $(VARDIR)/sysconf; $(CHOWN) $(GAMEUID) $(VARDIR)/sysconf; $(CHGRP) $(GAMEGRP) $(VARDIR)/sysconf; chmod $(VARFILEPERM) $(VARDIR)/sysconf;
++CFLAGS+=-DSYSCF -DSECURE
+ else ifdef WANT_SOURCE_INSTALL
+ PREFIX=$(abspath $(NHSROOT))
+ # suppress nethack.sh
+@@ -212,8 +212,8 @@
+ CFLAGS+=-DSYSCF -DSYSCF_FILE=\"$(HACKDIR)/sysconf\" -DSECURE
+ endif	# !WANT_SOURCE_INSTALL
+ 
+-INSTDIR=$(HACKDIR)
+-VARDIR=$(HACKDIR)
++INSTDIR= $(DESTDIR)$(HACKDIR)
++VARDIR= $(DESTDIR)$(HACKDIR)
+ 
+ 
+ # ~/Library/Preferences/NetHack Defaults
+--- a/sys/unix/hints/macosx10.14.orig	2023-02-15 16:52:57
++++ b/sys/unix/hints/macosx10.14	2026-12-26 11:40:56
 @@ -52,8 +52,8 @@
  #	   administered this may not be what you (or your admin) want.
  #	   Consider a non-shared install (WANT_SHARE_INSTALL=0) instead.
@@ -51,20 +73,42 @@
  
  # XXX -g vs -O should go here, -I../include goes in the makefile
 -CFLAGS+=-g -I../include
-+CFLAGS+=-O2 -I../include
++CFLAGS = $(SYSCFLAGS) -I../include
  # older binaries use NOCLIPPING, but that disables SIGWINCH
  #CFLAGS+=-DNOCLIPPING
  CFLAGS+= -DNOMAIL -DNOTPARMDECL -DHACKDIR=\"$(HACKDIR)\"
-@@ -157,9 +157,9 @@
+@@ -156,9 +156,9 @@
  # if $GAMEUID is root, we install into roughly proper Mac locations, otherwise
  # we install into ~/nethackdir
  ifeq ($(GAMEUID),root)
 -PREFIX:=/Library/NetHack
 -SHELLDIR=/usr/local/bin
 -HACKDIR=$(PREFIX)/nethackdir
-+PREFIX:=$(DESTDIR)__PREFIX__
-+SHELLDIR=$(PREFIX)/bin
++PREFIX := __PREFIX__
++SHELLDIR=$(DESTDIR)$(PREFIX)/bin
 +HACKDIR=$(PREFIX)/var/games/nethack
  CHOWN=chown
  CHGRP=chgrp
  # We run sgid so the game has access to both HACKDIR and user preferences.
+@@ -178,8 +178,8 @@
+ # XXX it's nice we don't write over sysconf, but we've already erased it
+ # make sure we have group GAMEUID and group GAMEGRP
+ PREINSTALL= . sys/unix/hints/macosx.sh user2 $(GAMEUID); . sys/unix/hints/macosx.sh group2 $(GAMEGRP); mkdir $(SHELLDIR); chown $(GAMEUID) $(SHELLDIR)
+-POSTINSTALL+= sys/unix/hints/macosx.sh editsysconf sys/unix/sysconf $(HACKDIR)/sysconf; $(CHOWN) $(GAMEUID) $(HACKDIR)/sysconf; $(CHGRP) $(GAMEGRP) $(HACKDIR)/sysconf; chmod $(VARFILEPERM) $(HACKDIR)/sysconf;
+-CFLAGS+=-DSYSCF -DSYSCF_FILE=\"$(HACKDIR)/sysconf\" -DSECURE
++POSTINSTALL+= sys/unix/hints/macosx.sh editsysconf sys/unix/sysconf $(VARDIR)/sysconf; $(CHOWN) $(GAMEUID) $(VARDIR)/sysconf; $(CHGRP) $(GAMEGRP) $(VARDIR)/sysconf; chmod $(VARFILEPERM) $(VARDIR)/sysconf;
++CFLAGS+=-DSYSCF -DSECURE
+ else ifdef WANT_SOURCE_INSTALL
+ PREFIX=$(abspath $(NHSROOT))
+ # suppress nethack.sh
+@@ -211,8 +211,8 @@
+ CFLAGS+=-DSYSCF -DSYSCF_FILE=\"$(HACKDIR)/sysconf\" -DSECURE
+ endif	# !WANT_SOURCE_INSTALL
+ 
+-INSTDIR=$(HACKDIR)
+-VARDIR=$(HACKDIR)
++INSTDIR= $(DESTDIR)$(HACKDIR)
++VARDIR= $(DESTDIR)$(HACKDIR)
+ 
+ 
+ # ~/Library/Preferences/NetHack Defaults
